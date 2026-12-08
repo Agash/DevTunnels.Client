@@ -40,8 +40,7 @@ public sealed class DevTunnelsClient : IDevTunnelsClient
     )
     {
         _options = options ?? new DevTunnelsClientOptions();
-        _logger =
-            logger
+        _logger = logger
             ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<DevTunnelsClient>.Instance;
         _cli = new DevTunnelCli(_options, processExecutor ?? new SystemProcessExecutor(), _logger);
     }

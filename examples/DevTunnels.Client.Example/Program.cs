@@ -148,9 +148,8 @@ static async Task DemoProbeCliAsync(IDevTunnelsClient client)
         .Status()
         .Spinner(Spinner.Known.Dots)
         .SpinnerStyle(Style.Parse("dodgerblue1"))
-        .StartAsync(
-            "Searching known install paths and PATH...",
-            _ => client.ProbeCliAsync().AsTask()
+        .StartAsync("Searching known install paths and PATH...", _ =>
+            client.ProbeCliAsync().AsTask()
         );
 
     Table table = new Table()
@@ -347,20 +346,18 @@ static async Task DemoManageTunnelAsync(IDevTunnelsClient client)
         .Status()
         .Spinner(Spinner.Known.Dots)
         .SpinnerStyle(Style.Parse("dodgerblue1"))
-        .StartAsync(
-            $"Creating or updating tunnel '{tunnelId}'...",
-            _ =>
-                client
-                    .CreateOrUpdateTunnelAsync(
-                        tunnelId,
-                        new DevTunnelOptions
-                        {
-                            Description = "DevTunnels.Client demo tunnel",
-                            AllowAnonymous = false,
-                            Labels = ["demo"],
-                        }
-                    )
-                    .AsTask()
+        .StartAsync($"Creating or updating tunnel '{tunnelId}'...", _ =>
+            client
+                .CreateOrUpdateTunnelAsync(
+                    tunnelId,
+                    new DevTunnelOptions
+                    {
+                        Description = "DevTunnels.Client demo tunnel",
+                        AllowAnonymous = false,
+                        Labels = ["demo"],
+                    }
+                )
+                .AsTask()
         );
 
     AnsiConsole.MarkupLine($"[green]Tunnel ready:[/] [bold]{Markup.Escape(status.TunnelId)}[/]");
@@ -372,9 +369,8 @@ static async Task DemoManageTunnelAsync(IDevTunnelsClient client)
         .Status()
         .Spinner(Spinner.Known.Dots)
         .SpinnerStyle(Style.Parse("dodgerblue1"))
-        .StartAsync(
-            $"Re-fetching tunnel '{tunnelId}'...",
-            _ => client.GetTunnelAsync(tunnelId).AsTask()
+        .StartAsync($"Re-fetching tunnel '{tunnelId}'...", _ =>
+            client.GetTunnelAsync(tunnelId).AsTask()
         );
 
     AnsiConsole.MarkupLine("[grey]Re-fetched from CLI:[/]");
@@ -388,9 +384,8 @@ static async Task DemoManageTunnelAsync(IDevTunnelsClient client)
             .Status()
             .Spinner(Spinner.Known.Dots)
             .SpinnerStyle(Style.Parse("red"))
-            .StartAsync(
-                $"Deleting tunnel '{tunnelId}'...",
-                _ => client.DeleteTunnelAsync(tunnelId).AsTask()
+            .StartAsync($"Deleting tunnel '{tunnelId}'...", _ =>
+                client.DeleteTunnelAsync(tunnelId).AsTask()
             );
 
         AnsiConsole.MarkupLine(
@@ -468,21 +463,19 @@ static async Task DemoManagePortAsync(IDevTunnelsClient client)
         .Status()
         .Spinner(Spinner.Known.Dots)
         .SpinnerStyle(Style.Parse("dodgerblue1"))
-        .StartAsync(
-            $"Creating port {portNumber} on tunnel '{tunnelId}'...",
-            _ =>
-                client
-                    .CreateOrReplacePortAsync(
-                        tunnelId,
-                        portNumber,
-                        new DevTunnelPortOptions
-                        {
-                            Protocol = "https",
-                            Description = "Webhook ingress port",
-                            AllowAnonymous = allowAnon,
-                        }
-                    )
-                    .AsTask()
+        .StartAsync($"Creating port {portNumber} on tunnel '{tunnelId}'...", _ =>
+            client
+                .CreateOrReplacePortAsync(
+                    tunnelId,
+                    portNumber,
+                    new DevTunnelPortOptions
+                    {
+                        Protocol = "https",
+                        Description = "Webhook ingress port",
+                        AllowAnonymous = allowAnon,
+                    }
+                )
+                .AsTask()
         );
 
     AnsiConsole.MarkupLine(
@@ -513,9 +506,8 @@ static async Task DemoInspectAccessAsync(IDevTunnelsClient client)
         .Status()
         .Spinner(Spinner.Known.Dots)
         .SpinnerStyle(Style.Parse("dodgerblue1"))
-        .StartAsync(
-            "Fetching access policies...",
-            _ => client.GetAccessAsync(tunnelId, portNumber).AsTask()
+        .StartAsync("Fetching access policies...", _ =>
+            client.GetAccessAsync(tunnelId, portNumber).AsTask()
         );
 
     string target = portNumber.HasValue
@@ -681,21 +673,19 @@ static async Task DemoWebhookSetupAsync(IDevTunnelsClient client)
         .Status()
         .Spinner(Spinner.Known.Dots)
         .SpinnerStyle(Style.Parse("dodgerblue1"))
-        .StartAsync(
-            $"Creating or updating tunnel '{tunnelId}'...",
-            _ =>
-                client
-                    .CreateOrUpdateTunnelAsync(
-                        tunnelId,
-                        new DevTunnelOptions
-                        {
-                            // Tunnel-level anonymous access is off; port-level anonymous is set below.
-                            Description = "Managed webhook ingress",
-                            AllowAnonymous = false,
-                            Labels = ["webhooks"],
-                        }
-                    )
-                    .AsTask()
+        .StartAsync($"Creating or updating tunnel '{tunnelId}'...", _ =>
+            client
+                .CreateOrUpdateTunnelAsync(
+                    tunnelId,
+                    new DevTunnelOptions
+                    {
+                        // Tunnel-level anonymous access is off; port-level anonymous is set below.
+                        Description = "Managed webhook ingress",
+                        AllowAnonymous = false,
+                        Labels = ["webhooks"],
+                    }
+                )
+                .AsTask()
         );
 
     AnsiConsole.MarkupLine($"  [green]✓[/] Tunnel [bold]{Markup.Escape(tunnelStatus.TunnelId)}[/]");
@@ -704,25 +694,23 @@ static async Task DemoWebhookSetupAsync(IDevTunnelsClient client)
         .Status()
         .Spinner(Spinner.Known.Dots)
         .SpinnerStyle(Style.Parse("dodgerblue1"))
-        .StartAsync(
-            $"Creating or replacing port {localPort}...",
-            _ =>
-                client
-                    .CreateOrReplacePortAsync(
-                        tunnelId,
-                        localPort,
-                        new DevTunnelPortOptions
-                        {
-                            // "http" = devtunnel terminates TLS on the public side and forwards
-                            // plain HTTP to the local port. "https" would make devtunnel open a
-                            // TLS connection to our local Kestrel, which speaks plain HTTP and
-                            // would immediately reject the TLS handshake with a 502.
-                            Protocol = "http",
-                            Description = "Webhook HTTP listener",
-                            AllowAnonymous = true, // providers POST without a token
-                        }
-                    )
-                    .AsTask()
+        .StartAsync($"Creating or replacing port {localPort}...", _ =>
+            client
+                .CreateOrReplacePortAsync(
+                    tunnelId,
+                    localPort,
+                    new DevTunnelPortOptions
+                    {
+                        // "http" = devtunnel terminates TLS on the public side and forwards
+                        // plain HTTP to the local port. "https" would make devtunnel open a
+                        // TLS connection to our local Kestrel, which speaks plain HTTP and
+                        // would immediately reject the TLS handshake with a 502.
+                        Protocol = "http",
+                        Description = "Webhook HTTP listener",
+                        AllowAnonymous = true, // providers POST without a token
+                    }
+                )
+                .AsTask()
         );
 
     AnsiConsole.MarkupLine(
@@ -955,9 +943,8 @@ static async Task DemoIssueAccessTokenAsync(IDevTunnelsClient client)
         .Status()
         .Spinner(Spinner.Known.Dots)
         .SpinnerStyle(Style.Parse("dodgerblue1"))
-        .StartAsync(
-            $"Issuing token for tunnel '{tunnelId}'...",
-            _ => client.GetAccessTokenAsync(tunnelId, scopes.Length > 0 ? scopes : null).AsTask()
+        .StartAsync($"Issuing token for tunnel '{tunnelId}'...", _ =>
+            client.GetAccessTokenAsync(tunnelId, scopes.Length > 0 ? scopes : null).AsTask()
         );
 
     // Truncate for display (tokens are long JWTs)
@@ -1000,9 +987,8 @@ static async Task DemoRawCommandAsync(IDevTunnelsClient client)
         .Status()
         .Spinner(Spinner.Known.Dots)
         .SpinnerStyle(Style.Parse("dodgerblue1"))
-        .StartAsync(
-            $"Running: devtunnel {string.Join(' ', args)}...",
-            _ => client.ExecuteRawAsync(args).AsTask()
+        .StartAsync($"Running: devtunnel {string.Join(' ', args)}...", _ =>
+            client.ExecuteRawAsync(args).AsTask()
         );
 
     Table table = new Table()

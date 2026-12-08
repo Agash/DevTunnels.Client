@@ -96,8 +96,8 @@ internal sealed partial class DevTunnelHostSession : IDevTunnelHostSession
             if (State == DevTunnelHostState.Starting)
             {
                 State = DevTunnelHostState.Failed;
-                FailureReason =
-                    LastOutputLine ?? "The devtunnel host process exited before becoming ready.";
+                FailureReason = LastOutputLine
+                    ?? "The devtunnel host process exited before becoming ready.";
                 _ = _readyTcs.TrySetException(new InvalidOperationException(FailureReason));
                 return;
             }

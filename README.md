@@ -15,7 +15,7 @@ through disconnects, reconnects and takeovers.
 | `DevTunnels.Client.DependencyInjection` | `AddDevTunnelsClient` for `IServiceCollection` |
 | `DevTunnels.Client.Installer` | Installs the `devtunnel` CLI (winget, Homebrew, or the official script) |
 
-Targets .NET 9, 10 and 11. Native AOT compatible.
+Targets .NET 10 and 11. Native AOT compatible.
 
 ```bash
 dotnet add package DevTunnels.Client

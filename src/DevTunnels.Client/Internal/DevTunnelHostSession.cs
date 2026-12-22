@@ -39,13 +39,8 @@ internal sealed partial class DevTunnelHostSession : IDevTunnelHostSession
 
     public event EventHandler<DevTunnelHostOutputReceivedEventArgs>? OutputReceived;
 
-    public async ValueTask WaitForReadyAsync(CancellationToken cancellationToken = default)
-    {
-        using CancellationTokenRegistration ctr = cancellationToken.Register(() =>
-            _readyTcs.TrySetCanceled(cancellationToken)
-        );
-        await _readyTcs.Task.ConfigureAwait(false);
-    }
+    public async ValueTask WaitForReadyAsync(CancellationToken cancellationToken = default) =>
+        await _readyTcs.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
 
     public async ValueTask WaitForExitAsync(CancellationToken cancellationToken = default) =>
         await _runningProcess.WaitForExitAsync(cancellationToken).ConfigureAwait(false);

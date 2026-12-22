@@ -128,11 +128,11 @@ internal sealed class SystemProcessExecutor : IProcessExecutor
 
         public async Task WaitForExitAsync(CancellationToken cancellationToken)
         {
-            using CancellationTokenRegistration ctr = cancellationToken.Register(() =>
-                _exitTcs.TrySetCanceled(cancellationToken)
-            );
-            await _exitTcs.Task.ConfigureAwait(false);
-            await Task.WhenAll(_stdoutPump, _stderrPump).ConfigureAwait(false);
+            // Cancels this wait only: the exit is shared by every caller, StopAsync included.
+            await _exitTcs.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            await Task.WhenAll(_stdoutPump, _stderrPump)
+                .WaitAsync(cancellationToken)
+                .ConfigureAwait(false);
         }
 
         public async Task StopAsync(CancellationToken cancellationToken)

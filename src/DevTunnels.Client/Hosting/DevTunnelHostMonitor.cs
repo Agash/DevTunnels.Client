@@ -12,6 +12,7 @@ namespace DevTunnels.Client.Hosting;
 /// taking the tunnel, and the host's exit. It reads the host's output first because that is immediate and
 /// local, and asks the service on an interval, and immediately when the output is not understood.
 /// Every observation goes through one queue, so a slow service answer cannot overwrite a newer local one.
+/// Nothing is reported before <see cref="Start"/>, so a handler attached first sees every change.
 /// </summary>
 public sealed class DevTunnelHostMonitor : IAsyncDisposable
 {
@@ -29,9 +30,6 @@ public sealed class DevTunnelHostMonitor : IAsyncDisposable
         TaskCreationOptions.RunContinuationsAsynchronously
     );
     private readonly Dictionary<int, Uri> _ports = [];
-    private readonly Task _processing;
-    private readonly Task _reconciling;
-    private readonly Task _watchingExit;
 
     private DevTunnelHostStatus _status;
     private Task _query = Task.CompletedTask;
@@ -40,9 +38,11 @@ public sealed class DevTunnelHostMonitor : IAsyncDisposable
     private bool _locallyDisconnected;
     private bool _serviceConfirmed;
     private bool _warnedAboutOutput;
+    private Task _running = Task.CompletedTask;
+    private int _started;
     private int _disposed;
 
-    /// <summary>Initializes a new instance of the <see cref="DevTunnelHostMonitor"/> class and starts it.</summary>
+    /// <summary>Initializes a new instance of the <see cref="DevTunnelHostMonitor"/> class.</summary>
     /// <param name="client">The client, for asking the service.</param>
     /// <param name="session">The session to follow. Disposing the monitor leaves it running.</param>
     /// <param name="options">The options, or null for the defaults.</param>
@@ -73,16 +73,12 @@ public sealed class DevTunnelHostMonitor : IAsyncDisposable
         };
 
         session.OutputReceived += HandleOutputReceived;
-        _processing = ProcessAsync();
 
         // Output printed before this monitor existed is gone; a running session already proved readiness.
         if (session.State is DevTunnelHostState.Running)
         {
             Post(MarkConnected);
         }
-
-        _reconciling = ReconcileLoopAsync();
-        _watchingExit = WatchExitAsync();
     }
 
     /// <summary>Raised on the monitor's queue when the status changes. Handlers must not block.</summary>
@@ -90,6 +86,19 @@ public sealed class DevTunnelHostMonitor : IAsyncDisposable
 
     /// <summary>Gets the latest status.</summary>
     public DevTunnelHostStatus Status => Volatile.Read(ref _status);
+
+    /// <summary>Starts following the session. Output printed since the monitor was created is not lost.</summary>
+    /// <exception cref="InvalidOperationException">The monitor was started before.</exception>
+    public void Start()
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        if (Interlocked.Exchange(ref _started, 1) != 0)
+        {
+            throw new InvalidOperationException("The monitor was started before.");
+        }
+
+        _running = Task.WhenAll(ProcessAsync(), ReconcileLoopAsync(), WatchExitAsync());
+    }
 
     /// <summary>Waits until this host has connected. A host that stops first fails the wait.</summary>
     /// <param name="cancellationToken">Cancels the wait.</param>
@@ -123,7 +132,7 @@ public sealed class DevTunnelHostMonitor : IAsyncDisposable
         _session.OutputReceived -= HandleOutputReceived;
         await _stopping.CancelAsync().ConfigureAwait(false);
         _ = _queue.Writer.TryComplete();
-        await Task.WhenAll(_processing, _reconciling, _watchingExit).ConfigureAwait(false);
+        await _running.ConfigureAwait(false);
         await _query.ConfigureAwait(false);
         _ = _connected.TrySetCanceled();
         _stopping.Dispose();

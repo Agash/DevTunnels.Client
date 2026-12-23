@@ -61,6 +61,7 @@ Console.WriteLine(session.PublicUrl);
 await using DevTunnelHostMonitor monitor = new(client, session);
 monitor.StatusChanged += (_, e) =>
     Console.WriteLine($"{e.Current.Connectivity}, taken over: {e.Current.IsTakenOver}");
+monitor.Start();
 
 await session.WaitForExitAsync();
 ```
@@ -95,7 +96,8 @@ anything a client depends on.
 ## Following a host
 
 `IDevTunnelHostSession` is the `devtunnel host` process. `DevTunnelHostMonitor` follows it for as long as it
-runs and reports a `DevTunnelHostStatus`:
+runs and reports a `DevTunnelHostStatus`. Attach the handlers first and then call `Start`, so none of the changes
+is missed:
 
 | `Connectivity` | Meaning |
 | --- | --- |

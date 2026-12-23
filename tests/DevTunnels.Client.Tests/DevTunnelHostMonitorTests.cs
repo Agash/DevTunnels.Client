@@ -144,6 +144,38 @@ public sealed class DevTunnelHostMonitorTests
         await fixture.Monitor.WaitForConnectedAsync(Token);
     }
 
+    [TestMethod]
+    public async Task Start_SessionAlreadyExited_ReportsTheStop()
+    {
+        FakeSession session = new(DevTunnelHostState.Running);
+        await using DevTunnelHostMonitor monitor = new(
+            DispatchProxy.Create<IDevTunnelsClient, FakeClient>(),
+            session,
+            Quiet
+        );
+        session.Exit();
+        TaskCompletionSource stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        monitor.StatusChanged += (_, e) =>
+        {
+            if (e.Current.Connectivity is DevTunnelHostConnectivity.Stopped)
+            {
+                _ = stopped.TrySetResult();
+            }
+        };
+
+        monitor.Start();
+
+        await stopped.Task.WaitAsync(TimeSpan.FromSeconds(10), Token);
+    }
+
+    [TestMethod]
+    public async Task Start_Twice_Throws()
+    {
+        await using Fixture fixture = new();
+
+        _ = Assert.ThrowsExactly<InvalidOperationException>(fixture.Monitor.Start);
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
         public Fixture(DevTunnelHostState state = DevTunnelHostState.Starting)
@@ -152,6 +184,7 @@ public sealed class DevTunnelHostMonitorTests
             IDevTunnelsClient client = DispatchProxy.Create<IDevTunnelsClient, FakeClient>();
             Client = (FakeClient)(object)client;
             Monitor = new DevTunnelHostMonitor(client, Session, Quiet);
+            Monitor.Start();
         }
 
         public FakeSession Session { get; }

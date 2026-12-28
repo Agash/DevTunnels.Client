@@ -1,22 +1,35 @@
+using System.Text.Json.Serialization;
+using DevTunnels.Client.Internal.Json;
+
 namespace DevTunnels.Client.Access;
 
-/// <summary>
-/// Represents a single access control entry returned by the CLI.
-/// </summary>
+/// <summary>Someone who may, or may not, use a tunnel or port.</summary>
 public sealed record DevTunnelAccessEntry
 {
-    /// <summary>Gets the entry type, such as <c>Anonymous</c>.</summary>
-    public string Type { get; init; } = string.Empty;
+    /// <summary>Gets whom it is about.</summary>
+    [JsonConverter(typeof(LenientEnumConverter<DevTunnelAccessSubjectType>))]
+    public DevTunnelAccessSubjectType Type { get; init; }
 
-    /// <summary>Gets a value indicating whether the rule is a deny rule.</summary>
+    /// <summary>Gets who knows the subjects, such as <c>github</c> or <c>microsoft</c>.</summary>
+    public string? Provider { get; init; }
+
+    /// <summary>Gets the names or IDs, such as those of organizations.</summary>
+    public IReadOnlyList<string> Subjects
+    {
+        get => field ?? [];
+        init;
+    }
+
+    /// <summary>Gets what it allows or denies.</summary>
+    [JsonConverter(typeof(ScopesConverter))]
+    public DevTunnelScopes Scopes { get; init; }
+
+    /// <summary>Gets a value indicating whether it denies instead of allowing.</summary>
     public bool IsDeny { get; init; }
 
-    /// <summary>Gets a value indicating whether the rule is inherited.</summary>
+    /// <summary>Gets a value indicating whether a port takes it over from its tunnel.</summary>
     public bool IsInherited { get; init; }
 
-    /// <summary>Gets the subjects associated with the rule.</summary>
-    public IReadOnlyList<string> Subjects { get; init; } = [];
-
-    /// <summary>Gets the scopes associated with the rule.</summary>
-    public IReadOnlyList<string> Scopes { get; init; } = [];
+    /// <summary>Gets when it ends, or null when it does not.</summary>
+    public DateTimeOffset? Expiration { get; init; }
 }

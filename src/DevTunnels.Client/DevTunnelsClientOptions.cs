@@ -1,49 +1,32 @@
-using DevTunnels.Client.Authentication;
-
 namespace DevTunnels.Client;
 
-/// <summary>
-/// Configures CLI discovery, retry behavior, and login defaults for <see cref="DevTunnelsClient" />.
-/// </summary>
+/// <summary>How the client finds and runs the <c>devtunnel</c> CLI.</summary>
 public sealed class DevTunnelsClientOptions
 {
     /// <summary>
-    /// Gets or sets an explicit path or command name for the <c>devtunnel</c> executable.
+    /// Gets or sets the path of the CLI. When it is not set, the client takes the <c>DEVTUNNEL_CLI_PATH</c>
+    /// environment variable, then the places the installers use, then the <c>PATH</c>.
     /// </summary>
-    public string? CliPathOverride { get; set; }
+    public string? CliPath { get; set; }
+
+    /// <summary>Gets or sets the oldest version <see cref="DevTunnelCliInfo.IsSupported"/> accepts.</summary>
+    public Version MinimumVersion { get; set; } = new(1, 0, 1435);
 
     /// <summary>
-    /// Gets or sets a value indicating whether well-known install paths should be searched.
+    /// Gets or sets how long one attempt of a command may take. Logins wait for the user and are not limited.
     /// </summary>
-    public bool IncludeKnownInstallLocations { get; set; } = true;
+    public TimeSpan CommandTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Gets or sets how often a command is tried when the service cannot be reached.</summary>
+    public int MaxAttempts { get; set; } = 3;
+
+    /// <summary>Gets or sets the wait between two attempts.</summary>
+    public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(2);
 
     /// <summary>
-    /// Gets or sets a value indicating whether plain PATH lookup should be attempted.
+    /// Gets environment variables set for the CLI on top of this process's own, such as <c>HTTPS_PROXY</c>. A null
+    /// value removes a variable.
     /// </summary>
-    public bool IncludePathLookup { get; set; } = true;
-
-    /// <summary>
-    /// Gets or sets the default timeout applied to one-shot CLI commands.
-    /// </summary>
-    public TimeSpan CommandTimeout { get; set; } = TimeSpan.FromSeconds(10);
-
-    /// <summary>
-    /// Gets or sets the minimum supported CLI version.
-    /// </summary>
-    public Version MinimumSupportedVersion { get; set; } = new(1, 0, 1435);
-
-    /// <summary>
-    /// Gets or sets the preferred interactive login provider when callers do not specify one explicitly.
-    /// </summary>
-    public LoginProvider PreferredLoginProvider { get; set; } = LoginProvider.Microsoft;
-
-    /// <summary>
-    /// Gets or sets the maximum number of CLI attempts for retryable operations.
-    /// </summary>
-    public int MaxCliAttempts { get; set; } = 3;
-
-    /// <summary>
-    /// Gets or sets the delay between retryable CLI attempts.
-    /// </summary>
-    public TimeSpan CliRetryDelay { get; set; } = TimeSpan.FromSeconds(2);
+    public IDictionary<string, string?> Environment { get; } =
+        new Dictionary<string, string?>(StringComparer.Ordinal);
 }

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 
-name: Build, Test, and Publish DevTunnels.Client
+name: Build, Pack, and Publish DevTunnels.Client
 
 on:
   workflow_dispatch:
@@ -9,7 +9,8 @@ on:
   pull_request:
     branches: [ main ]
   release:
-    types: [ published ]
+    types:
+      - published
 
 env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
@@ -21,23 +22,23 @@ defaults:
     shell: pwsh
 
 jobs:
-  build_and_test:
-    name: Build, Test, and Pack
+  build_and_pack:
+    name: Build and Pack
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
-      # Signing the provenance statement for the packages this job produces. Stated
-      # explicitly because attestation needs more than the read-only default.
+      # Signing the provenance statement for the packages this job produces. Stated explicitly
+      # because attestation needs more than the read-only default.
       id-token: write
       attestations: write
-
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
       with:
         fetch-depth: 0
 
-    - name: Setup .NET SDK
+    - name: Setup .NET SDKs
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: |
@@ -52,11 +53,18 @@ jobs:
         dotnet tool restore
         dotnet csharpier check .
 
+    - name: Clean solution
+      run: dotnet clean DevTunnels.Client.slnx --configuration Release
+
     - name: Build solution
       run: dotnet build DevTunnels.Client.slnx --configuration Release --no-restore
 
-    - name: Run unit tests
-      run: dotnet test --project ${{ github.workspace }}/tests/DevTunnels.Client.Tests/DevTunnels.Client.Tests.csproj --configuration Release --no-build --verbosity normal -- --coverage --coverage-settings coverage.settings.xml --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
+    - name: Run tests
+      run: >
+        dotnet test --solution DevTunnels.Client.slnx
+        --configuration Release
+        --no-build
+        -- --coverage --coverage-settings coverage.settings.xml --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 
     - name: Summarize coverage
       # Renders the cobertura totals into the run summary. Uploading the raw XML alone means nobody
@@ -108,12 +116,16 @@ jobs:
         if-no-files-found: warn
         path: '**/coverage.cobertura.xml'
 
-    - name: Pack packages
+    - name: AOT publish sample (smoke test)
+      run: dotnet publish samples/DevTunnels.Client.Sample/DevTunnels.Client.Sample.csproj --configuration Release --runtime linux-x64 --self-contained
+
+    - name: Pack library (on main push or release)
       if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'release'
-      run: |
-        dotnet pack src/DevTunnels.Client/DevTunnels.Client.csproj --configuration Release --no-build --output ${{ env.NuGetDirectory }}
-        dotnet pack src/DevTunnels.Client.DependencyInjection/DevTunnels.Client.DependencyInjection.csproj --configuration Release --no-build --output ${{ env.NuGetDirectory }}
-        dotnet pack src/DevTunnels.Client.Installer/DevTunnels.Client.Installer.csproj --configuration Release --no-build --output ${{ env.NuGetDirectory }}
+      run: >
+        dotnet pack DevTunnels.Client.slnx
+        --configuration Release
+        --no-build
+        --output ${{ env.NuGetDirectory }}
 
     - name: Attest build provenance
       # Records, in a signed statement GitHub hosts, which workflow and which commit produced these
@@ -123,18 +135,19 @@ jobs:
       uses: actions/attest-build-provenance@v4
       with:
         subject-path: ${{ env.NuGetDirectory }}/*.nupkg
-    - name: Upload package artifacts
+    - name: Upload NuGet package artifact (on main push or release)
       if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'release'
       uses: actions/upload-artifact@v7
       with:
         name: nuget-package
         if-no-files-found: error
         retention-days: 1
-        path: ${{ env.NuGetDirectory }}/*.nupkg
+        # The *nupkg wildcard captures both .nupkg and .snupkg files
+        path: ${{ env.NuGetDirectory }}/*nupkg
 
   publish_nuget:
-    name: Publish NuGet Package
-    needs: [ build_and_test ]
+    name: Publish NuGet Packages
+    needs: [ build_and_pack ]
     if: github.event_name == 'release' && github.event.action == 'published'
     runs-on: ubuntu-latest
     # Declaring an environment is what makes GitHub record a deployment, which is what
@@ -156,13 +169,16 @@ jobs:
     - name: Setup .NET SDK
       uses: actions/setup-dotnet@v6
 
+    - name: Display package information
+      run: Get-ChildItem "${{ env.NuGetDirectory }}" -Recurse -Include *nupkg | ForEach-Object { $_.FullName }
+
     - name: NuGet login
       uses: NuGet/login@v1
       id: login
       with:
         user: Agash
 
-    - name: Publish packages
+    - name: Publish NuGet package to NuGet.org
       run: |
         foreach($file in (Get-ChildItem "${{ env.NuGetDirectory }}" -Recurse -Include *.nupkg)) {
             Write-Host "Pushing package: $($file.FullName)"

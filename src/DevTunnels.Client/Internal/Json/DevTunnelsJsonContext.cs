@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
+using DevTunnels.Client.Access;
 using DevTunnels.Client.Account;
+using DevTunnels.Client.Ports;
 using DevTunnels.Client.Tunnels;
 
 namespace DevTunnels.Client.Internal.Json;
@@ -9,7 +11,18 @@ namespace DevTunnels.Client.Internal.Json;
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true,
     AllowDuplicateProperties = false,
-    Converters = [typeof(DevTunnelIdConverter)]
+    Converters = [
+        typeof(ByteSizeConverter),
+        typeof(DevTunnelIdConverter),
+        typeof(DurationConverter),
+        typeof(LenientEnumConverter<DevTunnelAccessSubjectType>),
+        typeof(LenientEnumConverter<DevTunnelAccountProvider>),
+        typeof(LenientEnumConverter<DevTunnelPortProtocol>),
+        typeof(LoginStateConverter),
+        typeof(RateConverter),
+        typeof(ScopesConverter),
+        typeof(TimeConverter),
+    ]
 )]
 [JsonSerializable(typeof(TunnelEnvelope))]
 [JsonSerializable(typeof(PortEnvelope))]

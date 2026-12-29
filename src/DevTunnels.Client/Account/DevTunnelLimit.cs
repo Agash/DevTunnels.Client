@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using DevTunnels.Client.Internal.Json;
 
 namespace DevTunnels.Client.Account;
 
@@ -14,15 +13,12 @@ public sealed record DevTunnelLimit
 
     /// <summary>Gets about how many bytes were used.</summary>
     [JsonPropertyName("current")]
-    [JsonConverter(typeof(ByteSizeConverter))]
     public long? Used { get; init; }
 
     /// <summary>Gets about how many bytes may be used.</summary>
-    [JsonConverter(typeof(ByteSizeConverter))]
     public long? Limit { get; init; }
 
     /// <summary>Gets when the count starts again, or null while nothing was used.</summary>
     [JsonPropertyName("resetsAfter")]
-    [JsonConverter(typeof(LocalTimeConverter))]
     public DateTimeOffset? ResetsAt { get; init; }
 }

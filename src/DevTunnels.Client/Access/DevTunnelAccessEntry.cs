@@ -1,13 +1,9 @@
-using System.Text.Json.Serialization;
-using DevTunnels.Client.Internal.Json;
-
 namespace DevTunnels.Client.Access;
 
 /// <summary>Someone who may, or may not, use a tunnel or port.</summary>
 public sealed record DevTunnelAccessEntry
 {
     /// <summary>Gets whom it is about.</summary>
-    [JsonConverter(typeof(LenientEnumConverter<DevTunnelAccessSubjectType>))]
     public DevTunnelAccessSubjectType Type { get; init; }
 
     /// <summary>Gets who knows the subjects, such as <c>github</c> or <c>microsoft</c>.</summary>
@@ -21,7 +17,6 @@ public sealed record DevTunnelAccessEntry
     }
 
     /// <summary>Gets what it allows or denies.</summary>
-    [JsonConverter(typeof(ScopesConverter))]
     public DevTunnelScopes Scopes { get; init; }
 
     /// <summary>Gets a value indicating whether it denies instead of allowing.</summary>

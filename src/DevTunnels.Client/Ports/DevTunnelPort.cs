@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using DevTunnels.Client.Access;
-using DevTunnels.Client.Internal.Json;
 using DevTunnels.Client.Tunnels;
 
 namespace DevTunnels.Client.Ports;
@@ -17,7 +16,6 @@ public sealed record DevTunnelPort
     public required int Number { get; init; }
 
     /// <summary>Gets what it speaks.</summary>
-    [JsonConverter(typeof(LenientEnumConverter<DevTunnelPortProtocol>))]
     public DevTunnelPortProtocol Protocol { get; init; }
 
     /// <summary>Gets the description.</summary>
@@ -52,7 +50,6 @@ public sealed record DevTunnelPort
 
     /// <summary>Gets how long a web request may take, when it was changed. Zero means as long as it needs.</summary>
     [JsonPropertyName("requestTimeoutSeconds")]
-    [JsonConverter(typeof(SecondsConverter))]
     public TimeSpan? RequestTimeout { get; init; }
 
     /// <summary>Gets how many clients are connected.</summary>

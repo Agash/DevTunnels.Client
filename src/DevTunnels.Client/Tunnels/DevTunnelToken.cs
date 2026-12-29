@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using DevTunnels.Client.Internal.Json;
 
 namespace DevTunnels.Client.Tunnels;
 
@@ -14,7 +13,6 @@ public sealed record DevTunnelToken
     public required string Value { get; init; }
 
     /// <summary>Gets when it stops working.</summary>
-    [JsonConverter(typeof(UtcTimeConverter))]
     public DateTimeOffset? Expiration { get; init; }
 
     /// <summary>Describes the token without showing it.</summary>

@@ -95,7 +95,7 @@ internal sealed partial class AccountCommands(CliRunner cli, DevTunnelsClientOpt
                 ct
             )
             .ConfigureAwait(false);
-        return answer.Clusters;
+        return [.. answer.Clusters.Select(static region => region.ToRegion())];
     }
 
     private static CliArguments LoginArguments(DevTunnelLoginMethod method)

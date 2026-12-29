@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using DevTunnels.Client.Internal.Json;
 
 namespace DevTunnels.Client.Tunnels;
 
@@ -26,7 +25,6 @@ public sealed record DevTunnelSummary
 
     /// <summary>Gets how long the service keeps the tunnel after its last host connection.</summary>
     [JsonPropertyName("tunnelExpiration")]
-    [JsonConverter(typeof(DurationConverter))]
     public TimeSpan? Expiration { get; init; }
 
     /// <summary>Gets how many hosts are connected.</summary>

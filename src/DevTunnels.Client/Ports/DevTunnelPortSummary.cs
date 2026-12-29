@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using DevTunnels.Client.Internal.Json;
 
 namespace DevTunnels.Client.Ports;
 
@@ -9,7 +8,6 @@ namespace DevTunnels.Client.Ports;
 /// <param name="Uri">Its public address, once the tunnel has been hosted.</param>
 public sealed record DevTunnelPortSummary(
     [property: JsonPropertyName("portNumber")] int Number,
-    [property: JsonConverter(typeof(LenientEnumConverter<DevTunnelPortProtocol>))]
-        DevTunnelPortProtocol Protocol,
+    DevTunnelPortProtocol Protocol,
     [property: JsonPropertyName("portUri")] Uri? Uri = null
 );

@@ -1,4 +1,5 @@
 // Shows what the client can do from a terminal. Run it without arguments for the list of commands.
+#pragma warning disable CA1506 // One file shows every feature, so it uses most types of the library.
 using System.Globalization;
 using DevTunnels.Client;
 using DevTunnels.Client.Access;
